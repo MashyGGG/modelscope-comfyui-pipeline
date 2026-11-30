@@ -1,0 +1,10 @@
+{
+  "video": {
+    "width": 480, "height": 832,
+    "negative": "flicker, jump cuts, sudden zoom, cropped body, face distortion, clothing changes, warped limbs, unstable background, blurry, watermark"
+  },
+  "outfit": {
+    "first": "bottom", "bottom_seed": 42, "top_seed": 43,
+    "steps": 30, "person_scale": 0.86, "feather": 1.2
+  }
+}

@@ -77,6 +77,8 @@ bash oneclick.sh --cpu-prepare
 
 ## 单任务和多任务验证流程
 
+**四图换装视频**已包含背景、上衣、下衣和提示词。将自己的近景人物图放到 `jobs/assets/girl.png`，随后在 Linux GPU Notebook 的仓库根目录执行 `bash oneclick.sh --job jobs/look01.json`。命令自动准备权重、管理 ComfyUI、补全全身试衣参考、换装和生成约 3.06 秒的竖屏 MP4。任务设置、微调参数和 A10 验收清单见 [四图换装短视频](docs/OUTFIT_VIDEO_PIPELINE.md)。
+
 以下命令用于模型已准备好的 GPU 实例；首次安装或双实例准备见 [完整验证流程](docs/GPU_VALIDATION.md)。先进入项目目录更新：
 
 ```bash

@@ -1,0 +1,4 @@
+fashn-vton @ https://codeload.github.com/fashn-AI/fashn-vton-1.5/tar.gz/7c0f10af3f91ad4048fe9729c470a13ef905d25a
+fashn-human-parser==0.1.1
+opencv-python==4.11.0.86
+onnxruntime-gpu==1.22.0

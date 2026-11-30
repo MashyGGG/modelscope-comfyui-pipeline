@@ -94,14 +94,18 @@ def fingerprint(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
-def config(path=None, overrides=(), use_env=True):
+def config(path=None, overrides=(), use_env=True, *, outfit=False):
     c = load_data(ROOT / "config/defaults.yaml")
+    if outfit:
+        defaults = load_data(ROOT / "config/outfit.defaults.yaml")
+        c["video"].update(defaults["video"])
+        c["outfit"] = defaults["outfit"]
     if path:
         supplied = load_data(path)
         if not isinstance(supplied, dict):
             raise ValueError("Configuration must be an object; put batch jobs in a tasks array")
         for key, value in supplied.items():
-            if key in ("image", "video") and isinstance(value, dict):
+            if key in ("image", "video", "outfit") and isinstance(c.get(key), dict) and isinstance(value, dict):
                 c[key].update(value)
             else:
                 c[key] = value

@@ -9,3 +9,4 @@ runtime/
 *.egg-info/
 .coverage
 config/*.local.yaml
+/jobs/assets/girl.png

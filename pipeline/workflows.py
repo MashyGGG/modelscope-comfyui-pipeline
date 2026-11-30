@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from .common import ROOT, atomic_json, checked_path, paths, task_configs
+from .outfit import uses_portrait
 
 
 def node(kind, **inputs):
@@ -10,8 +11,12 @@ def node(kind, **inputs):
 
 
 def build(c, items, run_id="preview", image="generated.png"):
+    return build_image(c, items, run_id), build_video(c, items, run_id, image)
+
+
+def build_image(c, items, run_id="preview", *, output_name="sdxl"):
     names = {m["key"]: Path(m["file"]).name for m in items}
-    i, v = c["image"], c["video"]
+    i = c["image"]
     a = {
         "1": node("CheckpointLoaderSimple", ckpt_name=names["sdxl"]),
         "2": node("CLIPTextEncode", clip=["1", 1], text=i["prompt"]),
@@ -20,8 +25,29 @@ def build(c, items, run_id="preview", image="generated.png"):
         "5": node("KSampler", model=["1", 0], positive=["2", 0], negative=["3", 0], latent_image=["4", 0],
                   seed=i["seed"], steps=i["steps"], cfg=i["cfg"], sampler_name=i["sampler"], scheduler=i["scheduler"], denoise=1),
         "6": node("VAEDecode", samples=["5", 0], vae=["1", 2]),
-        "7": node("SaveImage", images=["6", 0], filename_prefix=f"images/{run_id}/sdxl"),
+        "7": node("SaveImage", images=["6", 0], filename_prefix=f"images/{run_id}/{output_name}"),
     }
+    validate(a)
+    return a
+
+
+def portrait_body_settings(c):
+    return {**c["image"], "width": 768, "height": 1344,
+            "prompt": ("A full-length studio fashion fitting photograph of one adult woman, front facing, dark hair, "
+                       "natural slim silhouette, neutral fitted short-sleeve shirt and plain slim trousers, arms relaxed by "
+                       "her sides with a little space from her waist, both eyes and both feet in frame, visible knees, "
+                       "plain light grey backdrop, soft even lighting, head-to-toe framing with margins"),
+            "negative": ("portrait crop, headshot, cropped feet, seated, side profile, looking away, crossed arms, "
+                         "hands covering face, multiple people, extra limbs, text, watermark, blurry")}
+
+
+def build_portrait_body(c, items, run_id="preview"):
+    return build_image({"image": portrait_body_settings(c)}, items, run_id, output_name="body-reference")
+
+
+def build_video(c, items, run_id="preview", image="generated.png"):
+    names = {m["key"]: Path(m["file"]).name for m in items}
+    v = c["video"]
     b = {
         "1": node("UNETLoader", unet_name=names["wan"], weight_dtype="default"),
         "2": node("CLIPLoader", clip_name=names["umt5"], type="wan", device="cpu"),
@@ -41,9 +67,18 @@ def build(c, items, run_id="preview", image="generated.png"):
     if c["vae_tiled"]:
         b["10"] = node("VAEDecodeTiled", samples=["9", 0], vae=["3", 0], tile_size=512, overlap=64,
                        temporal_size=16, temporal_overlap=4)
-    validate(a)
     validate(b)
-    return a, b
+    return b
+
+
+def generation_graphs(c, items):
+    if "outfit_job" in c:
+        video = ("02_wan22_i2v", build_video(c, items))
+        if uses_portrait(c):
+            return (("01_portrait_body_reference", build_portrait_body(c, items)), video)
+        return (video,)
+    image, video = build(c, items)
+    return (("01_sdxl_txt2img", image), ("02_wan22_i2v", video))
 
 
 OUTPUTS = {
@@ -147,8 +182,9 @@ def prepare(c, items, destination=None, *, api_destination=None):
             prepare(effective, items, destination / name, api_destination=api_destination / name)
             print(f"[PASS] Workflow Deployment task={name}", flush=True)
         return
-    a, b = build(c, items)
-    for name, graph in (("01_sdxl_txt2img", a), ("02_wan22_i2v", b)):
+    if "outfit_job" in c:
+        destination, api_destination = destination / "outfit", api_destination / "outfit"
+    for name, graph in generation_graphs(c, items):
         atomic_json(destination / f"{name}.json", to_ui(graph))
         atomic_json(api_destination / f"{name}_api.json", graph)
     print("[PASS] Workflow Deployment", flush=True)

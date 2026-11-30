@@ -10,9 +10,14 @@ import json
 from .common import ROOT, atomic_json, checked_path, load_data, paths, sha256
 
 
-def specifications(path=None):
+def specifications(path=None, *, video_only=False):
     items = load_data(path or ROOT / "config/models.yaml")["models"]
-    if {x["key"] for x in items} != {"sdxl", "wan", "umt5", "vae"} or len(items) != 4:
+    video_keys = {"wan", "umt5", "vae"}
+    keys = {x["key"] for x in items}
+    required = video_keys | {"sdxl"}
+    if len(keys) != len(items) or (keys != required and not (video_only and keys == video_keys)):
+        if video_only:
+            raise ValueError("Expected exactly Wan, UMT5 and VAE for video, with optional SDXL")
         raise ValueError("Expected exactly SDXL, Wan, UMT5 and VAE")
     for m in items:
         if not re.fullmatch(r"[0-9a-f]{40}", m["revision"]) or not re.fullmatch(r"[0-9a-f]{64}", m["sha256"]):
@@ -22,7 +27,7 @@ def specifications(path=None):
         if "sdk_revision" in m and (not isinstance(m["sdk_revision"], str) or not re.fullmatch(r"[A-Za-z0-9_.\-/]+", m["sdk_revision"])):
             raise ValueError("sdk_revision must be an explicit branch/tag supported by ModelScope SDK")
         checked_path(ROOT, m["file"])
-    return items
+    return [item for item in items if item["key"] in video_keys] if video_only else items
 
 
 def valid(path, m):

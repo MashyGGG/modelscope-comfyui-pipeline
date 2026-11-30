@@ -1,0 +1,8 @@
+{
+  "background": "assets/background.png",
+  "person": "assets/girl.png",
+  "top": "assets/top-cloth.png",
+  "bottom": "assets/bottom-cloth.png",
+  "person_mode": "portrait",
+  "prompt": "人物站在暖光客厅的圆形地毯上，双臂自然垂放，缓慢向一侧微微转身，最后看向镜头。镜头固定，全程从头到脚入镜。浅米灰针织开衫的领口与深色纽扣、炭灰色 A 字裙的轮廓保持清晰，背景布局和暖光保持稳定。"
+}
